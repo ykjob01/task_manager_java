@@ -1,0 +1,1592 @@
+// ============================================
+// 1. PROJECT STRUCTURE
+// ============================================
+/*
+task-management/
+├── src/main/java/com/taskmanagement/
+│   ├── TaskManagementApplication.java
+│   ├── config/
+│   │   ├── SecurityConfig.java
+│   │   ├── JwtConfig.java
+│   │   └── SwaggerConfig.java
+│   ├── entity/
+│   │   ├── User.java
+│   │   └── Task.java
+│   ├── repository/
+│   │   ├── UserRepository.java
+│   │   └── TaskRepository.java
+│   ├── dto/
+│   │   ├── RegisterDTO.java
+│   │   ├── LoginDTO.java
+│   │   ├── TaskDTO.java
+│   │   ├── AuthResponseDTO.java
+│   │   └── ApiResponse.java
+│   ├── service/
+│   │   ├── UserService.java
+│   │   ├── TaskService.java
+│   │   └── JwtService.java
+│   ├── controller/
+│   │   ├── AuthController.java
+│   │   ├── TaskController.java
+│   │   └── AdminController.java
+│   ├── security/
+│   │   ├── JwtAuthFilter.java
+│   │   └── UserDetailsServiceImpl.java
+│   └── exception/
+│       ├── ResourceNotFoundException.java
+│       ├── UnauthorizedException.java
+│       └── GlobalExceptionHandler.java
+├── src/main/resources/
+│   └── application.properties
+├── pom.xml
+├── Dockerfile
+└── docker-compose.yml
+*/
+
+// ============================================
+// 2. pom.xml
+// ============================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.0</version>
+        <relativePath/>
+    </parent>
+    
+    <groupId>com.example</groupId>
+    <artifactId>task-management</artifactId>
+    <version>1.0.0</version>
+    <name>Task Management API</name>
+    
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+    
+    <dependencies>
+        <!-- Spring Boot Starters -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        
+        <!-- MySQL -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        
+        <!-- JWT -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.11.5</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+        
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        
+        <!-- Swagger/OpenAPI -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.2.0</version>
+        </dependency>
+        
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+// ============================================
+// 3. application.properties
+// ============================================
+# Server Configuration
+server.port=8080
+spring.application.name=task-management
+
+# Database Configuration
+spring.datasource.url=jdbc:mysql://localhost:3306/task_management?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=your_password
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA Configuration
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+
+# JWT Configuration
+jwt.secret=YourVeryLongSecretKeyForJWTTokenGenerationMinimum256BitsRequired
+jwt.expiration=86400000
+
+# Swagger Configuration
+springdoc.api-docs.path=/api-docs
+springdoc.swagger-ui.path=/swagger-ui.html
+
+# Logging
+logging.level.com.taskmanagement=DEBUG
+logging.level.org.springframework.security=DEBUG
+
+// ============================================
+// 4. Main Application
+// ============================================
+package com.taskmanagement;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class TaskManagementApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(TaskManagementApplication.class, args);
+    }
+}
+
+// ============================================
+// 5. ENTITY CLASSES
+// ============================================
+
+// User.java
+package com.taskmanagement.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Entity
+@Table(name = "users")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class User {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(unique = true, nullable = false, length = 50)
+    private String username;
+    
+    @Column(unique = true, nullable = false, length = 100)
+    private String email;
+    
+    @Column(nullable = false)
+    private String password;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.ROLE_USER;
+    
+    @CreationTimestamp
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+    
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Task> tasks;
+    
+    public enum Role {
+        ROLE_USER, ROLE_ADMIN
+    }
+}
+
+// Task.java
+package com.taskmanagement.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "tasks")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Task {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(nullable = false, length = 200)
+    private String title;
+    
+    @Column(columnDefinition = "TEXT")
+    private String description;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TaskStatus status = TaskStatus.PENDING;
+    
+    private LocalDateTime deadline;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+    
+    @CreationTimestamp
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+    
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+    
+    public enum TaskStatus {
+        PENDING, IN_PROGRESS, COMPLETED
+    }
+}
+
+// ============================================
+// 6. REPOSITORY INTERFACES
+// ============================================
+
+// UserRepository.java
+package com.taskmanagement.repository;
+
+import com.taskmanagement.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+    Optional<User> findByUsername(String username);
+    Optional<User> findByEmail(String email);
+    boolean existsByUsername(String username);
+    boolean existsByEmail(String email);
+}
+
+// TaskRepository.java
+package com.taskmanagement.repository;
+
+import com.taskmanagement.entity.Task;
+import com.taskmanagement.entity.Task.TaskStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface TaskRepository extends JpaRepository<Task, Long> {
+    
+    Page<Task> findByUserId(Long userId, Pageable pageable);
+    
+    Page<Task> findByUserIdAndStatus(Long userId, TaskStatus status, Pageable pageable);
+    
+    @Query("SELECT t FROM Task t WHERE t.user.id = :userId AND " +
+           "(LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(t.description) LIKE LOWER(CONCAT('%', :search, '%')))")
+    Page<Task> searchUserTasks(@Param("userId") Long userId, 
+                                @Param("search") String search, 
+                                Pageable pageable);
+    
+    Optional<Task> findByIdAndUserId(Long id, Long userId);
+    
+    void deleteByIdAndUserId(Long id, Long userId);
+}
+
+// ============================================
+// 7. DTOs
+// ============================================
+
+// RegisterDTO.java
+package com.taskmanagement.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+@Data
+public class RegisterDTO {
+    
+    @NotBlank(message = "Username is required")
+    @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
+    private String username;
+    
+    @NotBlank(message = "Email is required")
+    @Email(message = "Invalid email format")
+    private String email;
+    
+    @NotBlank(message = "Password is required")
+    @Size(min = 6, message = "Password must be at least 6 characters")
+    private String password;
+}
+
+// LoginDTO.java
+package com.taskmanagement.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+@Data
+public class LoginDTO {
+    
+    @NotBlank(message = "Username is required")
+    private String username;
+    
+    @NotBlank(message = "Password is required")
+    private String password;
+}
+
+// TaskDTO.java
+package com.taskmanagement.dto;
+
+import com.taskmanagement.entity.Task.TaskStatus;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class TaskDTO {
+    
+    private Long id;
+    
+    @NotBlank(message = "Title is required")
+    @Size(max = 200, message = "Title must not exceed 200 characters")
+    private String title;
+    
+    private String description;
+    
+    private TaskStatus status;
+    
+    private LocalDateTime deadline;
+    
+    private LocalDateTime createdAt;
+    
+    private LocalDateTime updatedAt;
+}
+
+// AuthResponseDTO.java
+package com.taskmanagement.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+@Data
+@AllArgsConstructor
+public class AuthResponseDTO {
+    private String token;
+    private String type = "Bearer";
+    private String username;
+    private String email;
+    private String role;
+    
+    public AuthResponseDTO(String token, String username, String email, String role) {
+        this.token = token;
+        this.username = username;
+        this.email = email;
+        this.role = role;
+    }
+}
+
+// ApiResponse.java
+package com.taskmanagement.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+@AllArgsConstructor
+public class ApiResponse<T> {
+    private int status;
+    private String message;
+    private T data;
+    private LocalDateTime timestamp;
+    
+    public ApiResponse(int status, String message, T data) {
+        this.status = status;
+        this.message = message;
+        this.data = data;
+        this.timestamp = LocalDateTime.now();
+    }
+}
+
+// ============================================
+// 8. EXCEPTION CLASSES
+// ============================================
+
+// ResourceNotFoundException.java
+package com.taskmanagement.exception;
+
+public class ResourceNotFoundException extends RuntimeException {
+    public ResourceNotFoundException(String message) {
+        super(message);
+    }
+}
+
+// UnauthorizedException.java
+package com.taskmanagement.exception;
+
+public class UnauthorizedException extends RuntimeException {
+    public UnauthorizedException(String message) {
+        super(message);
+    }
+}
+
+// GlobalExceptionHandler.java
+package com.taskmanagement.exception;
+
+import com.taskmanagement.dto.ApiResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleResourceNotFound(ResourceNotFoundException ex) {
+        ApiResponse<Void> response = new ApiResponse<>(
+            HttpStatus.NOT_FOUND.value(),
+            ex.getMessage(),
+            null,
+            LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex) {
+        ApiResponse<Void> response = new ApiResponse<>(
+            HttpStatus.UNAUTHORIZED.value(),
+            ex.getMessage(),
+            null,
+            LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+    }
+    
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationExceptions(
+            MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getAllErrors().forEach((error) -> {
+            String fieldName = ((FieldError) error).getField();
+            String errorMessage = error.getDefaultMessage();
+            errors.put(fieldName, errorMessage);
+        });
+        
+        ApiResponse<Map<String, String>> response = new ApiResponse<>(
+            HttpStatus.BAD_REQUEST.value(),
+            "Validation failed",
+            errors,
+            LocalDateTime.now()
+        );
+        return ResponseEntity.badRequest().body(response);
+    }
+    
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
+        ApiResponse<Void> response = new ApiResponse<>(
+            HttpStatus.INTERNAL_SERVER_ERROR.value(),
+            "An error occurred: " + ex.getMessage(),
+            null,
+            LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
+}
+
+// ============================================
+// 9. SERVICE CLASSES
+// ============================================
+
+// JwtService.java
+package com.taskmanagement.service;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+
+import java.security.Key;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+
+@Service
+public class JwtService {
+    
+    @Value("${jwt.secret}")
+    private String secret;
+    
+    @Value("${jwt.expiration}")
+    private Long expiration;
+    
+    private Key getSigningKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes());
+    }
+    
+    public String extractUsername(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
+    
+    public Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
+    }
+    
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        final Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+    
+    private Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+    }
+    
+    private Boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
+    }
+    
+    public String generateToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        return createToken(claims, userDetails.getUsername());
+    }
+    
+    private String createToken(Map<String, Object> claims, String subject) {
+        return Jwts.builder()
+                .setClaims(claims)
+                .setSubject(subject)
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+    
+    public Boolean validateToken(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    }
+}
+
+// UserService.java
+package com.taskmanagement.service;
+
+import com.taskmanagement.dto.AuthResponseDTO;
+import com.taskmanagement.dto.LoginDTO;
+import com.taskmanagement.dto.RegisterDTO;
+import com.taskmanagement.entity.User;
+import com.taskmanagement.exception.UnauthorizedException;
+import com.taskmanagement.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class UserService {
+    
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
+    
+    @Transactional
+    public AuthResponseDTO register(RegisterDTO registerDTO) {
+        if (userRepository.existsByUsername(registerDTO.getUsername())) {
+            throw new IllegalArgumentException("Username already exists");
+        }
+        
+        if (userRepository.existsByEmail(registerDTO.getEmail())) {
+            throw new IllegalArgumentException("Email already exists");
+        }
+        
+        User user = new User();
+        user.setUsername(registerDTO.getUsername());
+        user.setEmail(registerDTO.getEmail());
+        user.setPassword(passwordEncoder.encode(registerDTO.getPassword()));
+        user.setRole(User.Role.ROLE_USER);
+        
+        userRepository.save(user);
+        
+        UserDetails userDetails = org.springframework.security.core.userdetails.User
+                .withUsername(user.getUsername())
+                .password(user.getPassword())
+                .roles(user.getRole().name().replace("ROLE_", ""))
+                .build();
+        
+        String token = jwtService.generateToken(userDetails);
+        
+        return new AuthResponseDTO(token, user.getUsername(), user.getEmail(), 
+                                    user.getRole().name());
+    }
+    
+    public AuthResponseDTO login(LoginDTO loginDTO) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                    loginDTO.getUsername(),
+                    loginDTO.getPassword()
+                )
+            );
+            
+            UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+            String token = jwtService.generateToken(userDetails);
+            
+            User user = userRepository.findByUsername(loginDTO.getUsername())
+                    .orElseThrow(() -> new UnauthorizedException("User not found"));
+            
+            return new AuthResponseDTO(token, user.getUsername(), user.getEmail(), 
+                                        user.getRole().name());
+            
+        } catch (Exception e) {
+            throw new UnauthorizedException("Invalid username or password");
+        }
+    }
+    
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+    
+    public void deleteUser(Long id) {
+        userRepository.deleteById(id);
+    }
+}
+
+// TaskService.java
+package com.taskmanagement.service;
+
+import com.taskmanagement.dto.TaskDTO;
+import com.taskmanagement.entity.Task;
+import com.taskmanagement.entity.Task.TaskStatus;
+import com.taskmanagement.entity.User;
+import com.taskmanagement.exception.ResourceNotFoundException;
+import com.taskmanagement.exception.UnauthorizedException;
+import com.taskmanagement.repository.TaskRepository;
+import com.taskmanagement.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class TaskService {
+    
+    private final TaskRepository taskRepository;
+    private final UserRepository userRepository;
+    
+    public Page<TaskDTO> getUserTasks(String username, TaskStatus status, String search, 
+                                      Pageable pageable) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        Page<Task> tasks;
+        
+        if (search != null && !search.isEmpty()) {
+            tasks = taskRepository.searchUserTasks(user.getId(), search, pageable);
+        } else if (status != null) {
+            tasks = taskRepository.findByUserIdAndStatus(user.getId(), status, pageable);
+        } else {
+            tasks = taskRepository.findByUserId(user.getId(), pageable);
+        }
+        
+        return tasks.map(this::convertToDTO);
+    }
+    
+    public TaskDTO getTaskById(Long id, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        Task task = taskRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+        
+        return convertToDTO(task);
+    }
+    
+    @Transactional
+    public TaskDTO createTask(TaskDTO taskDTO, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        Task task = new Task();
+        task.setTitle(taskDTO.getTitle());
+        task.setDescription(taskDTO.getDescription());
+        task.setStatus(taskDTO.getStatus() != null ? taskDTO.getStatus() : TaskStatus.PENDING);
+        task.setDeadline(taskDTO.getDeadline());
+        task.setUser(user);
+        
+        task = taskRepository.save(task);
+        return convertToDTO(task);
+    }
+    
+    @Transactional
+    public TaskDTO updateTask(Long id, TaskDTO taskDTO, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        Task task = taskRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+        
+        task.setTitle(taskDTO.getTitle());
+        task.setDescription(taskDTO.getDescription());
+        task.setStatus(taskDTO.getStatus());
+        task.setDeadline(taskDTO.getDeadline());
+        
+        task = taskRepository.save(task);
+        return convertToDTO(task);
+    }
+    
+    @Transactional
+    public void deleteTask(Long id, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        Task task = taskRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+        
+        taskRepository.delete(task);
+    }
+    
+    public Page<TaskDTO> getAllTasksAdmin(Pageable pageable) {
+        return taskRepository.findAll(pageable).map(this::convertToDTO);
+    }
+    
+    private TaskDTO convertToDTO(Task task) {
+        TaskDTO dto = new TaskDTO();
+        dto.setId(task.getId());
+        dto.setTitle(task.getTitle());
+        dto.setDescription(task.getDescription());
+        dto.setStatus(task.getStatus());
+        dto.setDeadline(task.getDeadline());
+        dto.setCreatedAt(task.getCreatedAt());
+        dto.setUpdatedAt(task.getUpdatedAt());
+        return dto;
+    }
+}
+
+// ============================================
+// 10. SECURITY CONFIGURATION
+// ============================================
+
+// UserDetailsServiceImpl.java
+package com.taskmanagement.security;
+
+import com.taskmanagement.entity.User;
+import com.taskmanagement.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class UserDetailsServiceImpl implements UserDetailsService {
+    
+    private final UserRepository userRepository;
+    
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+        
+        return org.springframework.security.core.userdetails.User
+                .withUsername(user.getUsername())
+                .password(user.getPassword())
+                .roles(user.getRole().name().replace("ROLE_", ""))
+                .build();
+    }
+}
+
+// JwtAuthFilter.java
+package com.taskmanagement.security;
+
+import com.taskmanagement.service.JwtService;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+
+@Component
+@RequiredArgsConstructor
+public class JwtAuthFilter extends OncePerRequestFilter {
+    
+    private final JwtService jwtService;
+    private final UserDetailsService userDetailsService;
+    
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, 
+                                    HttpServletResponse response, 
+                                    FilterChain filterChain) 
+            throws ServletException, IOException {
+        
+        final String authHeader = request.getHeader("Authorization");
+        final String jwt;
+        final String username;
+        
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        
+        jwt = authHeader.substring(7);
+        username = jwtService.extractUsername(jwt);
+        
+        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
+            
+            if (jwtService.validateToken(jwt, userDetails)) {
+                UsernamePasswordAuthenticationToken authToken = 
+                    new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        null,
+                        userDetails.getAuthorities()
+                    );
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
+            }
+        }
+        filterChain.doFilter(request, response);
+    }
+}
+
+// SecurityConfig.java
+package com.taskmanagement.config;
+
+import com.taskmanagement.security.JwtAuthFilter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+@RequiredArgsConstructor
+public class SecurityConfig {
+    
+    private final JwtAuthFilter jwtAuthFilter;
+    private final UserDetailsService userDetailsService;
+    
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/tasks/**").authenticated()
+                .anyRequest().authenticated()
+            )
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            .authenticationProvider(authenticationProvider())
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        
+        return http.build();
+    }
+    
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(userDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
+    }
+    
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+    
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) 
+            throws Exception {
+        return config.getAuthenticationManager();
+    }
+}
+
+// SwaggerConfig.java
+package com.taskmanagement.config;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class SwaggerConfig {
+    
+    @Bean
+    public OpenAPI customOpenAPI() {
+        return new OpenAPI()
+                .info(new Info()
+                        .title("Task Management API")
+                        .version("1.0")
+                        .description("API Documentation for Task Management System"))
+                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
+                .components(new Components()
+                        .addSecuritySchemes("bearerAuth", 
+                            new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")));
+    }
+}
+
+// ============================================
+// 11. CONTROLLERS
+// ============================================
+
+// AuthController.java
+package com.taskmanagement.controller;
+
+import com.taskmanagement.dto.ApiResponse;
+import com.taskmanagement.dto.AuthResponseDTO;
+import com.taskmanagement.dto.LoginDTO;
+import com.taskmanagement.dto.RegisterDTO;
+import com.taskmanagement.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+@Tag(name = "Authentication", description = "Authentication APIs")
+public class AuthController {
+    
+    private final UserService userService;
+    
+    @PostMapping("/register")
+    @Operation(summary = "Register a new user")
+    public ResponseEntity<ApiResponse<AuthResponseDTO>> register(
+            @Valid @RequestBody RegisterDTO registerDTO) {
+        AuthResponseDTO response = userService.register(registerDTO);
+        ApiResponse<AuthResponseDTO> apiResponse = new ApiResponse<>(
+            HttpStatus.CREATED.value(),
+            "User registered successfully",
+            response
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(apiResponse);
+    }
+    
+    @PostMapping("/login")
+    @Operation(summary = "Login user")
+    public ResponseEntity<ApiResponse<AuthResponseDTO>> login(
+            @Valid @RequestBody LoginDTO loginDTO) {
+        AuthResponseDTO response = userService.login(loginDTO);
+        ApiResponse<AuthResponseDTO> apiResponse = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "Login successful",
+            response
+        );
+        return ResponseEntity.ok(apiResponse);
+    }
+}
+
+// TaskController.java
+package com.taskmanagement.controller;
+
+import com.taskmanagement.dto.ApiResponse;
+import com.taskmanagement.dto.TaskDTO;
+import com.taskmanagement.entity.Task.TaskStatus;
+import com.taskmanagement.service.TaskService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/tasks")
+@RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
+@Tag(name = "Tasks", description = "Task Management APIs")
+public class TaskController {
+    
+    private final TaskService taskService;
+    
+    @GetMapping
+    @Operation(summary = "Get all user tasks with pagination and filtering")
+    public ResponseEntity<ApiResponse<Page<TaskDTO>>> getAllTasks(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "DESC") String sortDir,
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) String search,
+            Authentication authentication) {
+        
+        Sort sort = sortDir.equalsIgnoreCase("ASC") 
+            ? Sort.by(sortBy).ascending() 
+            : Sort.by(sortBy).descending();
+        
+        Pageable pageable = PageRequest.of(page, size, sort);
+        
+        Page<TaskDTO> tasks = taskService.getUserTasks(
+            authentication.getName(), 
+            status, 
+            search, 
+            pageable
+        );
+        
+        ApiResponse<Page<TaskDTO>> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "Tasks retrieved successfully",
+            tasks
+        );
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    @GetMapping("/{id}")
+    @Operation(summary = "Get task by ID")
+    public ResponseEntity<ApiResponse<TaskDTO>> getTaskById(
+            @PathVariable Long id,
+            Authentication authentication) {
+        
+        TaskDTO task = taskService.getTaskById(id, authentication.getName());
+        ApiResponse<TaskDTO> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "Task retrieved successfully",
+            task
+        );
+        return ResponseEntity.ok(response);
+    }
+    
+    @PostMapping
+    @Operation(summary = "Create a new task")
+    public ResponseEntity<ApiResponse<TaskDTO>> createTask(
+            @Valid @RequestBody TaskDTO taskDTO,
+            Authentication authentication) {
+        
+        TaskDTO createdTask = taskService.createTask(taskDTO, authentication.getName());
+        ApiResponse<TaskDTO> response = new ApiResponse<>(
+            HttpStatus.CREATED.value(),
+            "Task created successfully",
+            createdTask
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    @PutMapping("/{id}")
+    @Operation(summary = "Update an existing task")
+    public ResponseEntity<ApiResponse<TaskDTO>> updateTask(
+            @PathVariable Long id,
+            @Valid @RequestBody TaskDTO taskDTO,
+            Authentication authentication) {
+        
+        TaskDTO updatedTask = taskService.updateTask(id, taskDTO, authentication.getName());
+        ApiResponse<TaskDTO> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "Task updated successfully",
+            updatedTask
+        );
+        return ResponseEntity.ok(response);
+    }
+    
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a task")
+    public ResponseEntity<ApiResponse<Void>> deleteTask(
+            @PathVariable Long id,
+            Authentication authentication) {
+        
+        taskService.deleteTask(id, authentication.getName());
+        ApiResponse<Void> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "Task deleted successfully",
+            null
+        );
+        return ResponseEntity.ok(response);
+    }
+}
+
+// AdminController.java
+package com.taskmanagement.controller;
+
+import com.taskmanagement.dto.ApiResponse;
+import com.taskmanagement.dto.TaskDTO;
+import com.taskmanagement.entity.User;
+import com.taskmanagement.service.TaskService;
+import com.taskmanagement.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin", description = "Admin Management APIs")
+public class AdminController {
+    
+    private final UserService userService;
+    private final TaskService taskService;
+    
+    @GetMapping("/users")
+    @Operation(summary = "Get all users (Admin only)")
+    public ResponseEntity<ApiResponse<List<User>>> getAllUsers() {
+        List<User> users = userService.getAllUsers();
+        ApiResponse<List<User>> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "Users retrieved successfully",
+            users
+        );
+        return ResponseEntity.ok(response);
+    }
+    
+    @DeleteMapping("/users/{id}")
+    @Operation(summary = "Delete a user (Admin only)")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        ApiResponse<Void> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "User deleted successfully",
+            null
+        );
+        return ResponseEntity.ok(response);
+    }
+    
+    @GetMapping("/tasks")
+    @Operation(summary = "Get all tasks from all users (Admin only)")
+    public ResponseEntity<ApiResponse<Page<TaskDTO>>> getAllTasks(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<TaskDTO> tasks = taskService.getAllTasksAdmin(pageable);
+        
+        ApiResponse<Page<TaskDTO>> response = new ApiResponse<>(
+            HttpStatus.OK.value(),
+            "All tasks retrieved successfully",
+            tasks
+        );
+        return ResponseEntity.ok(response);
+    }
+}
+
+// ============================================
+// 12. DOCKER FILES
+// ============================================
+
+// Dockerfile
+FROM eclipse-temurin:17-jdk-alpine AS build
+WORKDIR /app
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+COPY src src
+RUN chmod +x ./mvnw
+RUN ./mvnw clean package -DskipTests
+
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+// docker-compose.yml
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: task-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: task_management
+      MYSQL_USER: taskuser
+      MYSQL_PASSWORD: taskpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - task-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: task-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/task_management?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: taskuser
+      SPRING_DATASOURCE_PASSWORD: taskpass
+      JWT_SECRET: YourVeryLongSecretKeyForJWTTokenGenerationMinimum256BitsRequired
+    ports:
+      - "8080:8080"
+    networks:
+      - task-network
+
+volumes:
+  mysql_data:
+
+networks:
+  task-network:
+    driver: bridge
+
+// ============================================
+// 13. TEST CLASSES
+// ============================================
+
+// TaskServiceTest.java
+package com.taskmanagement.service;
+
+import com.taskmanagement.dto.TaskDTO;
+import com.taskmanagement.entity.Task;
+import com.taskmanagement.entity.Task.TaskStatus;
+import com.taskmanagement.entity.User;
+import com.taskmanagement.exception.ResourceNotFoundException;
+import com.taskmanagement.repository.TaskRepository;
+import com.taskmanagement.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import java.util.Arrays;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TaskServiceTest {
+    
+    @Mock
+    private TaskRepository taskRepository;
+    
+    @Mock
+    private UserRepository userRepository;
+    
+    @InjectMocks
+    private TaskService taskService;
+    
+    private User testUser;
+    private Task testTask;
+    
+    @BeforeEach
+    void setUp() {
+        testUser = new User();
+        testUser.setId(1L);
+        testUser.setUsername("testuser");
+        testUser.setEmail("test@example.com");
+        
+        testTask = new Task();
+        testTask.setId(1L);
+        testTask.setTitle("Test Task");
+        testTask.setDescription("Test Description");
+        testTask.setStatus(TaskStatus.PENDING);
+        testTask.setUser(testUser);
+    }
+    
+    @Test
+    void getUserTasks_Success() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Task> taskPage = new PageImpl<>(Arrays.asList(testTask));
+        
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(taskRepository.findByUserId(1L, pageable)).thenReturn(taskPage);
+        
+        Page<TaskDTO> result = taskService.getUserTasks("testuser", null, null, pageable);
+        
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals("Test Task", result.getContent().get(0).getTitle());
+        
+        verify(userRepository).findByUsername("testuser");
+        verify(taskRepository).findByUserId(1L, pageable);
+    }
+    
+    @Test
+    void createTask_Success() {
+        TaskDTO taskDTO = new TaskDTO();
+        taskDTO.setTitle("New Task");
+        taskDTO.setDescription("New Description");
+        
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(taskRepository.save(any(Task.class))).thenReturn(testTask);
+        
+        TaskDTO result = taskService.createTask(taskDTO, "testuser");
+        
+        assertNotNull(result);
+        assertEquals("Test Task", result.getTitle());
+        
+        verify(userRepository).findByUsername("testuser");
+        verify(taskRepository).save(any(Task.class));
+    }
+    
+    @Test
+    void getTaskById_NotFound() {
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(taskRepository.findByIdAndUserId(1L, 1L)).thenReturn(Optional.empty());
+        
+        assertThrows(ResourceNotFoundException.class, 
+            () -> taskService.getTaskById(1L, "testuser"));
+    }
+    
+    @Test
+    void deleteTask_Success() {
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(taskRepository.findByIdAndUserId(1L, 1L)).thenReturn(Optional.of(testTask));
+        
+        taskService.deleteTask(1L, "testuser");
+        
+        verify(taskRepository).delete(testTask);
+    }
+}
+
+// TaskControllerTest.java
+package com.taskmanagement.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.taskmanagement.dto.TaskDTO;
+import com.taskmanagement.entity.Task.TaskStatus;
+import com.taskmanagement.service.TaskService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Arrays;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class TaskControllerTest {
+    
+    @Autowired
+    private MockMvc mockMvc;
+    
+    @Autowired
+    private ObjectMapper objectMapper;
+    
+    @MockBean
+    private TaskService taskService;
+    
+    @Test
+    @WithMockUser(username = "testuser")
+    void getAllTasks_Success() throws Exception {
+        TaskDTO taskDTO = new TaskDTO();
+        taskDTO.setId(1L);
+        taskDTO.setTitle("Test Task");
+        taskDTO.setStatus(TaskStatus.PENDING);
+        
+        Page<TaskDTO> taskPage = new PageImpl<>(Arrays.asList(taskDTO));
+        
+        when(taskService.getUserTasks(anyString(), any(), any(), any()))
+            .thenReturn(taskPage);
+        
+        mockMvc.perform(get("/api/tasks"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(200))
+            .andExpect(jsonPath("$.data.content[0].title").value("Test Task"));
+    }
+    
+    @Test
+    @WithMockUser(username = "testuser")
+    void createTask_Success() throws Exception {
+        TaskDTO taskDTO = new TaskDTO();
+        taskDTO.setTitle("New Task");
+        taskDTO.setDescription("Description");
+        
+        TaskDTO createdTask = new TaskDTO();
+        createdTask.setId(1L);
+        createdTask.setTitle("New Task");
+        createdTask.setDescription("Description");
+        
+        when(taskService.createTask(any(TaskDTO.class), anyString()))
+            .thenReturn(createdTask);
+        
+        mockMvc.perform(post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(taskDTO)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value(201))
+            .andExpect(jsonPath("$.data.title").value("New Task"));
+    }
+    
+    @Test
+    void getAllTasks_Unauthorized() throws Exception {
+        mockMvc.perform(get("/api/tasks"))
+            .andExpect(status().isUnauthorized());
+    }
+}
+
+// ============================================
+// 14. README.md
+// ============================================
+
+
